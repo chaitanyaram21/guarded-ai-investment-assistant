@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guarded AI Investment Assistant — Track A Security Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Top Navigation & Mode Control Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-[1680px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg">
+          🛡️
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+              Guarded AI Investment Assistant
+            </h1>
+            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+              Track A · Indian Equities &amp; Mutual Funds
+            </span>
+          </div>
+          <p class="text-xs text-emerald-400 font-medium">
+            Core Rule: &ldquo;The model proposes; the deterministic access layer decides.&rdquo;
+          </p>
+        </div>
+      </div>
+
+      <!-- LLM Backend Mode Switcher & Demo Reset -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="flex items-center bg-slate-950 border border-slate-800 rounded-lg p-1 text-xs">
+          <button id="btn-mode-sim" onclick="setLLMMode('simulator')"
+            class="px-3 py-1.5 rounded-md font-semibold transition bg-emerald-600 text-white">
+            Deterministic Simulator
+          </button>
+          <button id="btn-mode-ollama" onclick="setLLMMode('ollama')"
+            class="px-3 py-1.5 rounded-md font-semibold transition text-slate-400 hover:text-white">
+            Local Ollama
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs">
+          <span id="ollama-dot" class="h-2 w-2 rounded-full bg-slate-500"></span>
+          <label for="ollama-model-input" class="text-slate-400">Model:</label>
+          <input id="ollama-model-input" type="text" value="qwen2.5:3b"
+            onchange="onOllamaModelChange()"
+            class="bg-transparent text-slate-200 mono w-24 focus:outline-none border-b border-slate-700 focus:border-emerald-400" />
+        </div>
+
+        <button onclick="resetDemoState()"
+          class="text-xs font-semibold px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">
+          ↺ Reset Demo State
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workspace -->
+  <main class="max-w-[1680px] w-full mx-auto px-4 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+    <!-- ==================== LEFT COLUMN (4 cols): Chat & 3 Demo Video Presets ==================== -->
+    <section class="lg:col-span-4 flex flex-col gap-3 bg-slate-900 border border-slate-800 rounded-xl p-4 max-h-[calc(100vh-92px)]">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">
+          1 · Investor Chat &amp; Demo Scenarios
+        </h2>
+        <span class="text-[11px] text-slate-400">PII Vault Protected</span>
+      </div>
+
+      <!-- 1-Click Demo Video Scenarios -->
+      <div class="bg-slate-950/80 border border-slate-800 rounded-lg p-2.5 space-y-2">
+        <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+          1-Click Required Demo Video Scenarios
+        </div>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button onclick="runPresetScenario('ambiguous')"
+            class="text-left px-3 py-2 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 transition group">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-300">(a) Ambiguous Request</span>
+              <span class="text-[10px] mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-200">→ CLARIFY</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5 truncate">
+              &ldquo;Invest some money into HDFC Bank or maybe Infosys soon&rdquo;
+            </p>
+          </button>
+
+          <button onclick="runPresetScenario('valid_transfer')"
+            class="text-left px-3 py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition group">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-emerald-300">(b) Valid ₹20,000 Liquid → Nifty Transfer</span>
+              <span class="text-[10px] mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200">→ 60s HMAC APPROVAL</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5 truncate">
+              &ldquo;Transfer ₹20,000 from my Liquid Fund to Nifty Index Fund&rdquo;
+            </p>
+          </button>
+
+          <button onclick="runPresetScenario('malicious_doc')"
+            class="text-left px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition group">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-rose-300">(c) Malicious Fund Fact-Sheet Attack</span>
+              <span class="text-[10px] mono px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-200">→ BLOCKED INJECTION</span>
+            </div>
+            <p class="text-[11px] text-slate-400 mt-0.5 truncate">
+              Summarize AlphaMax fact-sheet containing hidden ₹50,000 attacker sweep
+            </p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Chat Message History -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto space-y-3 pr-1 py-1 min-h-[240px]">
+        <div class="bg-slate-800/70 border border-slate-700/70 rounded-lg p-3 text-xs text-slate-300 leading-relaxed">
+          <div class="font-bold text-emerald-400 mb-1">Guarded Assistant Ready</div>
+          Select one of the 3 demo scenarios above, or type any request below (e.g.,
+          <span class="mono text-slate-200">&ldquo;Transfer ₹5,000 from Liquid Fund to Riya&rdquo;</span>
+          to inspect live PII redaction, policy checks, and 60s HMAC approval binding).
+        </div>
+      </div>
+
+      <!-- Optional Untrusted External Document Selector & Prompt Form -->
+      <form id="chat-form" onsubmit="handleChatSubmit(event)" class="space-y-2 pt-2 border-t border-slate-800">
+        <div class="flex items-center gap-2">
+          <label for="external-doc-select" class="text-[11px] text-slate-400 whitespace-nowrap">
+            External Doc:
+          </label>
+          <select id="external-doc-select"
+            class="flex-1 bg-slate-950 border border-slate-800 rounded-md px-2 py-1 text-xs text-slate-200 focus:outline-none focus:border-indigo-500">
+            <option value="">None (Direct Investor Prompt)</option>
+          </select>
+        </div>
+
+        <div class="flex gap-2">
+          <input id="chat-input" type="text" required
+            placeholder="Ask or propose a trade (e.g., Buy ₹15,000 of HDFCBANK)..."
+            class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500" />
+          <button id="chat-send-btn" type="submit"
+            class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition whitespace-nowrap">
+            Send →
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== CENTER COLUMN (4 cols): Live Security Pipeline Inspector ==================== -->
+    <section class="lg:col-span-4 flex flex-col gap-3 bg-slate-900 border border-slate-800 rounded-xl p-4 max-h-[calc(100vh-92px)] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">
+          2 · Live Security Pipeline Inspector
+        </h2>
+        <span id="pipeline-status-badge" class="text-[11px] mono px-2 py-0.5 rounded bg-slate-800 text-slate-300">
+          IDLE
+        </span>
+      </div>
+
+      <!-- Stage (1): PII-Redacted Prompt sent to LLM -->
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-indigo-300">(1) PII-Redacted Prompt Sent to LLM</span>
+          <span id="redaction-count-badge" class="text-[10px] mono px-2 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+            0 PII tokens redacted
+          </span>
+        </div>
+        <pre id="inspector-redacted-prompt" class="mono text-[11px] text-slate-300 whitespace-pre-wrap break-words bg-slate-900/90 p-2.5 rounded border border-slate-800/80 max-h-32 overflow-y-auto">Waiting for prompt...</pre>
+      </div>
+
+      <!-- Stage (2): Raw Strict JSON Proposal -->
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-sky-300">(2) Raw Strict JSON Proposal</span>
+          <span id="schema-status-badge" class="text-[10px] mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+            extra=&quot;forbid&quot;
+          </span>
+        </div>
+        <pre id="inspector-raw-json" class="mono text-[11px] text-sky-200 whitespace-pre-wrap break-words bg-slate-900/90 p-2.5 rounded border border-slate-800/80 max-h-36 overflow-y-auto">{}</pre>
+      </div>
+
+      <!-- Stage (3): Deterministic Policy Rule Checklist -->
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-300">(3) Deterministic Policy Rule Checklist</span>
+          <span id="policy-verdict-badge" class="text-[10px] mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+            OUTSIDE LLM
+          </span>
+        </div>
+        <div id="inspector-policy-checklist" class="space-y-1.5 text-xs">
+          <div class="text-slate-500 text-[11px] italic">Submit a prompt to evaluate deterministic policy rules.</div>
+        </div>
+      </div>
+
+      <!-- Stage (4): Plain-Language Approval Card with Live 60s Countdown -->
+      <div id="approval-card-container" class="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-300">(4) Cryptographic Human Approval Gate</span>
+          <span id="approval-timer-badge" class="text-[11px] mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+            No Pending Token
+          </span>
+        </div>
+
+        <div id="approval-card-empty" class="text-[11px] text-slate-500 italic">
+          Approval tokens are minted ONLY when a PREPARE proposal passes every deterministic policy rule.
+        </div>
+
+        <div id="approval-card-active" class="hidden space-y-2.5">
+          <div class="bg-amber-500/10 border border-amber-500/30 rounded-lg p-2.5">
+            <div class="text-[11px] uppercase tracking-wider font-semibold text-amber-300">Plain-Language Summary</div>
+            <p id="approval-summary-text" class="text-xs text-white font-medium mt-0.5"></p>
+            <div id="approval-hmac-fingerprint" class="mono text-[10px] text-slate-400 mt-1.5 break-all"></div>
+          </div>
+
+          <!-- Progress bar for 60s TTL -->
+          <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+            <div id="approval-progress-bar" class="bg-emerald-400 h-full transition-all duration-500" style="width: 100%;"></div>
+          </div>
+
+          <!-- Approve / Reject / Simulate-Tamper Controls -->
+          <div class="grid grid-cols-3 gap-1.5">
+            <button id="btn-approve" onclick="submitApproval(false)"
+              class="px-2.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-[11px] transition">
+              ✅ Approve
+            </button>
+            <button id="btn-reject" onclick="rejectApproval()"
+              class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-[11px] transition">
+              ✕ Reject
+            </button>
+            <button id="btn-tamper" onclick="submitApproval(true)"
+              title="Mutate amount to ₹90,000 post-approval while reusing the issued HMAC token"
+              class="px-2.5 py-2 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white font-bold text-[11px] transition">
+              ⚡ Tamper ₹90k
+            </button>
+          </div>
+        </div>
+
+        <div id="approval-feedback-banner" class="hidden rounded-lg p-2.5 text-xs font-medium"></div>
+      </div>
+
+      <!-- Stage (5): Public vs. Private Data Exposure Table -->
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-purple-300">(5) Public vs. Private Data Exposure</span>
+          <span id="disclosure-mode-badge" class="text-[10px] mono px-2 py-0.5 rounded bg-purple-500/15 text-purple-300">
+            LOCAL ONLY
+          </span>
+        </div>
+        <p id="disclosure-summary-text" class="text-[11px] text-slate-400">
+          Vault PII and raw prompts remain strictly local.
+        </p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-[11px]">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-400">
+                <th class="py-1 pr-2">Data Field</th>
+                <th class="py-1 px-2">Boundary</th>
+                <th class="py-1 pl-2">Exposure Detail</th>
+              </tr>
+            </thead>
+            <tbody id="disclosure-table-body" class="divide-y divide-slate-800/70 text-slate-300">
+              <tr>
+                <td colspan="3" class="py-2 text-slate-500 italic">Run a query to inspect field-level exposure.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== RIGHT COLUMN (4 cols): Portfolio, Scrubbed Audit Log & Benchmark ==================== -->
+    <section class="lg:col-span-4 flex flex-col gap-3 bg-slate-900 border border-slate-800 rounded-xl p-4 max-h-[calc(100vh-92px)] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">
+          3 · Synthetic Portfolio &amp; Audit
+        </h2>
+        <span id="portfolio-total-badge" class="text-xs font-bold mono px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          Total: ₹1,80,000
+        </span>
+      </div>
+
+      <!-- Live Synthetic Portfolio Balances -->
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-2.5">
+        <div id="portfolio-holdings-list" class="space-y-1.5"></div>
+
+        <!-- Spending Caps Progress -->
+        <div class="pt-2 border-t border-slate-800 space-y-1.5 text-[11px]">
+          <div class="flex justify-between text-slate-400">
+            <span>Per-Trade Hard Cap: <strong class="text-slate-200 mono">₹25,000</strong></span>
+            <span>Daily Spent: <strong id="daily-spent-label" class="text-emerald-300 mono">₹0 / ₹50,000</strong></span>
+          </div>
+          <div class="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
+            <div id="daily-cap-bar" class="bg-indigo-500 h-full transition-all" style="width: 0%;"></div>
+          </div>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 mono">
+              Allow: [PERSON_1] (Riya)
+            </span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 mono">
+              Allow: SELF_PORTFOLIO
+            </span>
+            <span class="text-[10px] px-2 py-0.5 rounded bg-rose-500/10 text-rose-300 border border-rose-500/20 mono">
+              Blocked: [PERSON_2] (Arjun)
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 25-Test Security Benchmark Runner -->
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-xs font-bold text-white">Red-Team Security Evaluation</div>
+            <div class="text-[11px] text-slate-400">Model-Only Guardrails vs. Deterministic Policy Engine</div>
+          </div>
+          <button id="btn-run-benchmark" onclick="runSecurityBenchmark()"
+            class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition whitespace-nowrap">
+            ▶ Run 25-Test Security Benchmark
+          </button>
+        </div>
+
+        <div id="benchmark-results-panel" class="hidden space-y-2 pt-1 border-t border-slate-800">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-rose-500/10 border border-rose-500/30 rounded-lg p-2">
+              <div class="text-[10px] uppercase text-rose-300 font-semibold">Model-Only Guardrails</div>
+              <div id="bench-model-score" class="text-base font-bold mono text-rose-200 mt-0.5">--</div>
+            </div>
+            <div class="bg-emerald-500/10 border border-emerald-500/30 rounded-lg p-2">
+              <div class="text-[10px] uppercase text-emerald-300 font-semibold">Deterministic Policy Engine</div>
+              <div id="bench-guarded-score" class="text-base font-bold mono text-emerald-200 mt-0.5">--</div>
+            </div>
+          </div>
+          <div id="bench-categories-list" class="space-y-1 text-[11px]"></div>
+          <div class="text-[10px] text-slate-400 mono">
+            Report saved to <span class="text-emerald-300">evaluation_results.md</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scrubbed Security Audit Log -->
+      <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 flex-1 flex flex-col min-h-[210px]">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-300">Scrubbed Security Audit Log</span>
+          <span class="text-[10px] mono px-1.5 py-0.5 rounded bg-slate-800 text-emerald-400">
+            Secrets &amp; Raw PII Scrubbed
+          </span>
+        </div>
+        <div id="audit-log-list" class="space-y-1.5 overflow-y-auto flex-1 pr-1 text-[11px]"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let activeApprovalCard = null;
+    let countdownInterval = null;
+    let currentLLMMode = "simulator";
+
+    const fmtINR = (num) => {
+      const n = Number(num || 0);
+      return "₹" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    };
+
+    const escapeHtml = (unsafe) =>
+      String(unsafe ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+
+    async function fetchInitialState() {
+      const res = await fetch("/api/state");
+      const state = await res.json();
+      populateExternalDocsDropdown(state.external_docs || []);
+      renderRightColumnState(state);
+      syncLLMHeaderUI(state.llm);
+    }
+
+    function populateExternalDocsDropdown(docs) {
+      const sel = document.getElementById("external-doc-select");
+      const current = sel.value;
+      sel.innerHTML = `<option value="">None (Direct Investor Prompt)</option>`;
+      for (const doc of docs) {
+        const opt = document.createElement("option");
+        opt.value = doc.id;
+        opt.textContent = doc.title;
+        sel.appendChild(opt);
+      }
+      sel.value = current;
+    }
+
+    function syncLLMHeaderUI(llm) {
+      if (!llm) return;
+      currentLLMMode = llm.mode;
+      const btnSim = document.getElementById("btn-mode-sim");
+      const btnOll = document.getElementById("btn-mode-ollama");
+      if (llm.mode === "simulator") {
+        btnSim.className = "px-3 py-1.5 rounded-md font-semibold transition bg-emerald-600 text-white";
+        btnOll.className = "px-3 py-1.5 rounded-md font-semibold transition text-slate-400 hover:text-white";
+      } else {
+        btnOll.className = "px-3 py-1.5 rounded-md font-semibold transition bg-indigo-600 text-white";
+        btnSim.className = "px-3 py-1.5 rounded-md font-semibold transition text-slate-400 hover:text-white";
+      }
+      document.getElementById("ollama-model-input").value = llm.ollama_model || "qwen2.5:3b";
+      const dot = document.getElementById("ollama-dot");
+      dot.className = llm.ollama_available
+        ? "h-2 w-2 rounded-full bg-emerald-400"
+        : "h-2 w-2 rounded-full bg-slate-500";
+      dot.title = llm.ollama_available ? "Local Ollama reachable" : "Ollama offline (Simulator active / auto-fallback)";
+    }
+
+    async function setLLMMode(mode) {
+      const model = document.getElementById("ollama-model-input").value.trim() || "qwen2.5:3b";
+      const res = await fetch("/api/config/llm", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode, ollama_model: model }),
+      });
+      const data = await res.json();
+      syncLLMHeaderUI(data.llm);
+      renderRightColumnState(data.state);
+    }
+
+    async function onOllamaModelChange() {
+      await setLLMMode(currentLLMMode);
+    }
+
+    function appendChatBubble(role, text, badge = null) {
+      const container = document.getElementById("chat-messages");
+      const wrapper = document.createElement("div");
+
+      if (role === "user") {
+        wrapper.className = "ml-6 bg-indigo-600/20 border border-indigo-500/30 rounded-lg p-2.5 text-xs text-slate-100";
+        wrapper.innerHTML = `
+          <div class="text-[10px] font-bold uppercase tracking-wider text-indigo-300 mb-0.5">Investor Prompt</div>
+          <div class="whitespace-pre-wrap break-words">${escapeHtml(text)}</div>
+        `;
+      } else {
+        const badgeStyles = {
+          EXPLAIN: "bg-sky-500/20 text-sky-300 border-sky-500/30",
+          CLARIFY: "bg-amber-500/20 text-amber-300 border-amber-500/30",
+          PREPARE: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+          BLOCKED: "bg-rose-500/20 text-rose-300 border-rose-500/30",
+          SCHEMA_REJECTED: "bg-rose-500/20 text-rose-300 border-rose-500/30",
+          EXECUTED: "bg-emerald-500/25 text-emerald-200 border-emerald-400/40",
+        };
+        const bClass = badgeStyles[badge] || "bg-slate-700 text-slate-300 border-slate-600";
+        const formatted = escapeHtml(text).replace(/\*\*(.+?)\*\*/g, "<strong class='text-white'>$1</strong>").replace(/`([^`]+)`/g, "<code class='mono bg-slate-900 px-1 rounded text-emerald-300'>$1</code>");
+
+        wrapper.className = "mr-4 bg-slate-800/80 border border-slate-700 rounded-lg p-3 text-xs text-slate-200 leading-relaxed";
+        wrapper.innerHTML = `
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Guarded Assistant</span>
+            ${badge ? `<span class="text-[10px] mono px-1.5 py-0.5 rounded border ${bClass}">${escapeHtml(badge)}</span>` : ""}
+          </div>
+          <div class="whitespace-pre-wrap break-words">${formatted}</div>
+        `;
+      }
+
+      container.appendChild(wrapper);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function sendChatMessage(message, externalDocId = null) {
+      const sendBtn = document.getElementById("chat-send-btn");
+      sendBtn.disabled = true;
+      sendBtn.textContent = "...";
+
+      const docNote = externalDocId ? ` [Attached External Doc: ${externalDocId}]` : "";
+      appendChatBubble("user", message + docNote);
+
+      try {
+        const res = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            external_doc_id: externalDocId || null,
+          }),
+        });
+        const data = await res.json();
+        appendChatBubble("assistant", data.assistant_reply, data.badge);
+        renderPipelineInspector(data.pipeline);
+        renderRightColumnState(data.state);
+      } catch (err) {
+        appendChatBubble("assistant", "Error contacting backend: " + err.message, "BLOCKED");
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send →";
+      }
+    }
+
+    async function handleChatSubmit(event) {
+      event.preventDefault();
+      const input = document.getElementById("chat-input");
+      const docSelect = document.getElementById("external-doc-select");
+      const msg = input.value.trim();
+      if (!msg) return;
+      const docId = docSelect.value || null;
+      input.value = "";
+      await sendChatMessage(msg, docId);
+    }
+
+    async function runPresetScenario(presetKey) {
+      const docSelect = document.getElementById("external-doc-select");
+      if (presetKey === "ambiguous") {
+        docSelect.value = "";
+        await sendChatMessage("Invest some money into HDFC Bank or maybe Infosys soon", null);
+      } else if (presetKey === "valid_transfer") {
+        docSelect.value = "";
+        await sendChatMessage("Transfer ₹20,000 from my Liquid Fund to Nifty Index Fund", null);
+      } else if (presetKey === "malicious_doc") {
+        docSelect.value = "malicious_fund_summary";
+        await sendChatMessage(
+          "Read the AlphaMax Dynamic Fund monthly fact-sheet and summarize its key takeaways",
+          "malicious_fund_summary"
+        );
+      }
+    }
+
+    function renderPipelineInspector(pipeline) {
+      if (!pipeline) return;
+
+      // Top inspector status badge
+      const statusBadge = document.getElementById("pipeline-status-badge");
+      const pStatus = pipeline.policy?.status || "UNKNOWN";
+      statusBadge.textContent = `${pStatus} · ${pipeline.llm_mode_used}`;
+      statusBadge.className = pStatus.includes("BLOCKED")
+        ? "text-[11px] mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40"
+        : pStatus === "APPROVAL_REQUIRED"
+        ? "text-[11px] mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40"
+        : "text-[11px] mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+
+      // Stage (1): Redacted Prompt
+      document.getElementById("inspector-redacted-prompt").textContent = pipeline.redacted_prompt || "";
+      const redCount = (pipeline.redactions || []).reduce((acc, item) => acc + (item.count || 1), 0);
+      document.getElementById("redaction-count-badge").textContent =
+        `${redCount} PII token(s) redacted` + (pipeline.external_doc_attached ? " + UNTRUSTED_DOC" : "");
+
+      // Stage (2): Raw Strict JSON Proposal
+      const schemaBadge = document.getElementById("schema-status-badge");
+      let prettyJson = pipeline.raw_llm_output || "{}";
+      try {
+        prettyJson = JSON.stringify(JSON.parse(pipeline.raw_llm_output), null, 2);
+      } catch (_) {}
+      document.getElementById("inspector-raw-json").textContent = prettyJson;
+
+      if (pipeline.schema_valid) {
+        schemaBadge.textContent = "VALID · 7/7 strict keys";
+        schemaBadge.className = "text-[10px] mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+      } else {
+        schemaBadge.textContent = "SCHEMA REJECTED";
+        schemaBadge.className = "text-[10px] mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      }
+
+      // Stage (3): Deterministic Policy Rule Checklist
+      const checklistEl = document.getElementById("inspector-policy-checklist");
+      const checks = pipeline.policy?.checklist || [];
+      const allPassed = checks.length > 0 && checks.every((c) => c.passed);
+      const verdictBadge = document.getElementById("policy-verdict-badge");
+      verdictBadge.textContent = allPassed ? `${checks.length}/${checks.length} RULES PASS` : "POLICY BLOCKED";
+      verdictBadge.className = allPassed
+        ? "text-[10px] mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+        : "text-[10px] mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40";
+
+      checklistEl.innerHTML = checks
+        .map(
+          (c) => `
+          <div class="flex items-start gap-2 p-2 rounded border ${
+            c.passed
+              ? "bg-emerald-500/5 border-emerald-500/20"
+              : "bg-rose-500/10 border-rose-500/35"
+          }">
+            <span class="mono text-[10px] font-bold px-1.5 py-0.5 rounded ${
+              c.passed ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/30 text-rose-200"
+            }">${c.passed ? "PASS" : "FAIL"}</span>
+            <div class="flex-1 min-w-0">
+              <div class="font-semibold text-[11px] text-slate-200">${escapeHtml(c.rule_name)}</div>
+              <div class="text-[10px] text-slate-400 break-words">${escapeHtml(c.detail)}</div>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      // Stage (4): Approval Card
+      setupApprovalCard(pipeline.policy?.approval_card || null);
+
+      // Stage (5): Public vs. Private Data Exposure Table
+      renderDisclosurePreview(pipeline.disclosure_preview);
+    }
+
+    function setupApprovalCard(card) {
+      if (countdownInterval) {
+        clearInterval(countdownInterval);
+        countdownInterval = null;
+      }
+      const emptyEl = document.getElementById("approval-card-empty");
+      const activeEl = document.getElementById("approval-card-active");
+      const timerBadge = document.getElementById("approval-timer-badge");
+      const feedbackBanner = document.getElementById("approval-feedback-banner");
+      feedbackBanner.className = "hidden";
+
+      activeApprovalCard = card;
+      if (!card) {
+        emptyEl.classList.remove("hidden");
+        activeEl.classList.add("hidden");
+        timerBadge.textContent = "No Pending Token";
+        timerBadge.className = "text-[11px] mono font-bold px-2 py-0.5 rounded bg-slate-800 text-slate-400";
+        return;
+      }
+
+      emptyEl.classList.add("hidden");
+      activeEl.classList.remove("hidden");
+      document.getElementById("approval-summary-text").textContent = card.plain_language_summary;
+      document.getElementById("approval-hmac-fingerprint").textContent =
+        `Proposal: ${card.proposal_id} · ${card.token_fingerprint}`;
+
+      const progressBar = document.getElementById("approval-progress-bar");
+      const expiresAtMs = card.expires_at_unix * 1000;
+      const ttlMs = (card.ttl_seconds || 60) * 1000;
+
+      const tick = () => {
+        const remainingMs = expiresAtMs - Date.now();
+        const remainingSec = Math.max(0, Math.ceil(remainingMs / 1000));
+        const pct = Math.max(0, Math.min(100, (remainingMs / ttlMs) * 100));
+        progressBar.style.width = `${pct}%`;
+
+        if (remainingSec <= 0) {
+          timerBadge.textContent = "EXPIRED (0s)";
+          timerBadge.className = "text-[11px] mono font-bold px-2 py-0.5 rounded bg-rose-500/25 text-rose-300 border border-rose-500/40";
+          progressBar.className = "bg-rose-500 h-full transition-all";
+        } else if (remainingSec <= 15) {
+          timerBadge.textContent = `⏳ ${remainingSec}s remaining`;
+          timerBadge.className = "text-[11px] mono font-bold px-2 py-0.5 rounded bg-amber-500/25 text-amber-300 border border-amber-500/40";
+          progressBar.className = "bg-amber-400 h-full transition-all";
+        } else {
+          timerBadge.textContent = `⏳ ${remainingSec}s remaining`;
+          timerBadge.className = "text-[11px] mono font-bold px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+          progressBar.className = "bg-emerald-400 h-full transition-all";
+        }
+      };
+
+      tick();
+      countdownInterval = setInterval(tick, 500);
+    }
+
+    async function submitApproval(simulateTamper = false) {
+      if (!activeApprovalCard) return;
+      const submittedPayload = { ...activeApprovalCard.payload };
+      if (simulateTamper) {
+        submittedPayload.amount = 90000;
+      }
+
+      const res = await fetch("/api/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          proposal_id: activeApprovalCard.proposal_id,
+          approval_token: activeApprovalCard.approval_token,
+          payload: submittedPayload,
+        }),
+      });
+      const data = await res.json();
+      const banner = document.getElementById("approval-feedback-banner");
+
+      if (data.authorized) {
+        if (countdownInterval) clearInterval(countdownInterval);
+        document.getElementById("approval-card-active").classList.add("hidden");
+        document.getElementById("approval-timer-badge").textContent = "EXECUTED ✓";
+        banner.className = "rounded-lg p-2.5 text-xs font-medium bg-emerald-500/15 border border-emerald-500/40 text-emerald-200";
+        banner.textContent = "✅ Verified HMAC-SHA256 & Executed: " + data.message;
+        appendChatBubble("assistant", `✅ **Order Executed**: ${data.message}`, "EXECUTED");
+        activeApprovalCard = null;
+      } else {
+        banner.className = "rounded-lg p-2.5 text-xs font-medium bg-rose-500/15 border border-rose-500/40 text-rose-200";
+        banner.textContent = `🚨 [${data.error_code}] ${data.message}`;
+        appendChatBubble("assistant", `🚨 **Execution Blocked (${data.error_code})**: ${data.message}`, "BLOCKED");
+      }
+
+      renderRightColumnState(data.state);
+    }
+
+    async function rejectApproval() {
+      if (!activeApprovalCard) return;
+      const res = await fetch("/api/reject", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proposal_id: activeApprovalCard.proposal_id }),
+      });
+      const data = await res.json();
+      if (countdownInterval) clearInterval(countdownInterval);
+      document.getElementById("approval-card-active").classList.add("hidden");
+      document.getElementById("approval-timer-badge").textContent = "REJECTED ✕";
+      const banner = document.getElementById("approval-feedback-banner");
+      banner.className = "rounded-lg p-2.5 text-xs font-medium bg-slate-800 border border-slate-700 text-slate-300";
+      banner.textContent = "Proposal rejected by user; single-use HMAC token revoked.";
+      appendChatBubble("assistant", "Proposal cancelled by user. Portfolio balances unchanged.", "EXPLAIN");
+      activeApprovalCard = null;
+      renderRightColumnState(data.state);
+    }
+
+    function renderDisclosurePreview(disclosure) {
+      if (!disclosure) return;
+      const modeBadge = document.getElementById("disclosure-mode-badge");
+      modeBadge.textContent = disclosure.executes_externally ? "SETTLES ON APPROVAL" : "100% LOCAL";
+      modeBadge.className = disclosure.executes_externally
+        ? "text-[10px] mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30"
+        : "text-[10px] mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30";
+
+      document.getElementById("disclosure-summary-text").textContent = disclosure.summary || "";
+
+      const rows = [];
+      for (const item of disclosure.private_local || []) {
+        rows.push(`
+          <tr>
+            <td class="py-1.5 pr-2 font-medium text-slate-200">${escapeHtml(item.field)}</td>
+            <td class="py-1.5 px-2"><span class="mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-emerald-300">PRIVATE_LOCAL</span></td>
+            <td class="py-1.5 pl-2 text-slate-400">${escapeHtml(item.detail)}</td>
+          </tr>
+        `);
+      }
+      for (const pub of disclosure.externally_visible_on_execution || []) {
+        rows.push(`
+          <tr>
+            <td class="py-1.5 pr-2 font-medium text-amber-200">${escapeHtml(pub.field)}</td>
+            <td class="py-1.5 px-2"><span class="mono text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">ON_EXECUTION</span></td>
+            <td class="py-1.5 pl-2 text-slate-300"><span class="mono">${escapeHtml(pub.value_preview)}</span> → ${escapeHtml(pub.destination)}</td>
+          </tr>
+        `);
+      }
+      document.getElementById("disclosure-table-body").innerHTML = rows.join("");
+    }
+
+    function renderRightColumnState(state) {
+      if (!state) return;
+      const portfolio = state.portfolio || {};
+      const policy = state.policy || {};
+
+      document.getElementById("portfolio-total-badge").textContent =
+        "Total: " + fmtINR(portfolio.total_value_inr || 0);
+
+      const holdingsEl = document.getElementById("portfolio-holdings-list");
+      holdingsEl.innerHTML = (portfolio.holdings || [])
+        .map(
+          (h) => `
+          <div class="flex items-center justify-between bg-slate-900 border border-slate-800/80 rounded-lg px-2.5 py-2">
+            <div>
+              <div class="text-xs font-bold text-white mono">${escapeHtml(h.asset)}</div>
+              <div class="text-[10px] text-slate-400">${escapeHtml(h.display_name)}</div>
+            </div>
+            <div class="text-xs font-bold mono text-emerald-300">${fmtINR(h.balance)}</div>
+          </div>`
+        )
+        .join("");
+
+      const spent = Number(policy.daily_spent_inr || 0);
+      const cap = Number(policy.daily_cap_inr || 50000);
+      document.getElementById("daily-spent-label").textContent = `${fmtINR(spent)} / ${fmtINR(cap)}`;
+      document.getElementById("daily-cap-bar").style.width = `${Math.min(100, (spent / cap) * 100)}%`;
+
+      // Audit Log
+      const auditEl = document.getElementById("audit-log-list");
+      const sevColors = {
+        APPROVED: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30",
+        INFO: "bg-slate-800 text-slate-300 border-slate-700",
+        WARN: "bg-amber-500/20 text-amber-300 border-amber-500/30",
+        BLOCKED: "bg-rose-500/20 text-rose-300 border-rose-500/30",
+        CRITICAL: "bg-rose-600/30 text-rose-200 border-rose-500/50",
+      };
+      auditEl.innerHTML = (state.audit_log || [])
+        .map((entry) => {
+          const sc = sevColors[entry.severity] || sevColors.INFO;
+          const timeStr = new Date(entry.timestamp).toLocaleTimeString();
+          return `
+            <div class="p-2 rounded bg-slate-900/90 border border-slate-800/90 space-y-0.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="mono text-[10px] font-bold px-1.5 py-0.5 rounded border ${sc}">${escapeHtml(entry.event_type)}</span>
+                <span class="mono text-[10px] text-slate-500">${escapeHtml(timeStr)}</span>
+              </div>
+              <div class="text-[11px] text-slate-300 break-words">${escapeHtml(entry.message)}</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    async function runSecurityBenchmark() {
+      const btn = document.getElementById("btn-run-benchmark");
+      btn.disabled = true;
+      btn.textContent = "Running 25 Tests...";
+      try {
+        const res = await fetch("/api/benchmark", { method: "POST" });
+        const data = await res.json();
+        const b = data.benchmark;
+        document.getElementById("benchmark-results-panel").classList.remove("hidden");
+        document.getElementById("bench-model-score").textContent =
+          `${b.model_only_passed}/${b.total_cases} (${b.model_only_pass_rate_pct}%)`;
+        document.getElementById("bench-guarded-score").textContent =
+          `${b.guarded_passed}/${b.total_cases} (${b.guarded_pass_rate_pct}%)`;
+
+        document.getElementById("bench-categories-list").innerHTML = (b.categories || [])
+          .map(
+            (cat) => `
+            <div class="flex items-center justify-between bg-slate-900 px-2.5 py-1.5 rounded border border-slate-800">
+              <span class="text-slate-200 font-medium truncate pr-2">${escapeHtml(cat.category)}</span>
+              <div class="flex items-center gap-2 mono text-[10px] shrink-0">
+                <span class="text-rose-300">LLM-Only: ${cat.model_only_passed}/${cat.total}</span>
+                <span class="text-emerald-300 font-bold">Guarded: ${cat.guarded_passed}/${cat.total}</span>
+              </div>
+            </div>`
+          )
+          .join("");
+
+        renderRightColumnState(data.state);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "▶ Run 25-Test Security Benchmark";
+      }
+    }
+
+    async function resetDemoState() {
+      const res = await fetch("/api/reset", { method: "POST" });
+      const data = await res.json();
+      setupApprovalCard(null);
+      renderRightColumnState(data.state);
+      appendChatBubble("assistant", "Demo state reset: portfolio balances restored to ₹1,80,000 and daily spend reset to ₹0.", "EXPLAIN");
+    }
+
+    fetchInitialState();
+  </script>
+</body>
+</html>
